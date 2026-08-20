@@ -1,0 +1,643 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>教学卡片生成器 Pro · 14学科</title>
+<style>
+/* ===== CSS Variables & Reset ===== */
+:root {
+    --primary: #6366f1; --primary-l: #818cf8; --primary-d: #4f46e5;
+    --bg: #f0f2f5; --surface: #ffffff; --surface2: #f8fafc;
+    --text: #1e293b; --text2: #64748b; --text3: #94a3b8;
+    --border: #e2e8f0; --success: #22c55e; --warn: #f59e0b;
+    --radius: 16px; --shadow: 0 2px 16px rgba(0,0,0,0.06);
+    --shadow-lg: 0 8px 40px rgba(0,0,0,0.10);
+}
+[data-theme="dark"] {
+    --bg: #0b1120; --surface: #131c2e; --surface2: #1a2540;
+    --text: #e2e8f0; --text2: #94a3b8; --text3: #64748b;
+    --border: #1e3050; --shadow: 0 2px 16px rgba(0,0,0,0.3);
+    --shadow-lg: 0 8px 40px rgba(0,0,0,0.5);
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+    font-family: -apple-system, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
+    background: var(--bg); color: var(--text); min-height: 100vh;
+    transition: background .35s, color .35s; line-height: 1.5;
+}
+::-webkit-scrollbar { width: 5px; }
+::-webkit-scrollbar-thumb { background: var(--text3); border-radius: 3px; }
+
+/* ===== Header ===== */
+.hdr {
+    background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 50%, #a78bfa 100%);
+    color: #fff; padding: 18px 24px; position: sticky; top: 0; z-index: 100;
+    box-shadow: 0 4px 24px rgba(99,102,241,0.3); display: flex;
+    align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px;
+}
+.hdr-left h1 { font-size: 1.3rem; font-weight: 800; letter-spacing: .03em; }
+.hdr-left p { font-size: .78rem; opacity: .82; margin-top: 2px; }
+.hdr-right { display: flex; gap: 8px; align-items: center; }
+.btn-icon {
+    width: 36px; height: 36px; border-radius: 50%; border: none;
+    background: rgba(255,255,255,0.15); color: #fff; font-size: 1.1rem;
+    cursor: pointer; transition: .2s; display: grid; place-items: center;
+}
+.btn-icon:hover { background: rgba(255,255,255,0.28); }
+.hdr-badge {
+    background: rgba(255,255,255,0.18); border-radius: 20px; padding: 4px 14px;
+    font-size: .75rem; font-weight: 600; display: flex; align-items: center; gap: 4px;
+}
+
+/* ===== Layout ===== */
+.wrap { max-width: 1320px; margin: 0 auto; padding: 20px 14px 40px; }
+.grid-main { display: grid; grid-template-columns: 1fr 380px; gap: 20px; }
+@media (max-width: 900px) { .grid-main { grid-template-columns: 1fr; } }
+.card-panel {
+    background: var(--surface); border-radius: var(--radius);
+    box-shadow: var(--shadow); padding: 22px; transition: .3s;
+}
+
+/* ===== Subject Tabs ===== */
+.tabs-grid {
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+    gap: 7px; margin-bottom: 18px;
+}
+.tab-btn {
+    padding: 8px 6px; border: 1.5px solid var(--border); border-radius: 11px;
+    background: transparent; cursor: pointer; font-size: .78rem; font-weight: 600;
+    color: var(--text2); transition: .18s; text-align: center;
+    font-family: inherit; line-height: 1.35;
+}
+.tab-btn:hover { border-color: var(--primary-l); color: var(--primary); background: rgba(99,102,241,0.04); }
+.tab-btn.on {
+    border-color: var(--primary); background: var(--primary); color: #fff;
+    box-shadow: 0 3px 12px rgba(99,102,241,0.3); transform: scale(1.02);
+}
+
+/* ===== Input ===== */
+.label { font-weight: 700; font-size: .88rem; display: block; margin-bottom: 6px; }
+.inp {
+    width: 100%; padding: 12px 16px; border: 2px solid var(--border);
+    border-radius: 13px; font-size: .97rem; background: var(--surface2);
+    color: var(--text); transition: .2s; outline: none; font-family: inherit;
+}
+.inp:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(99,102,241,0.1); }
+
+/* ===== Generate Button ===== */
+.gen-btn {
+    width: 100%; padding: 14px; border: none; border-radius: 14px;
+    font-size: 1.02rem; font-weight: 700; cursor: pointer; transition: .22s;
+    background: linear-gradient(135deg, var(--primary), #8b5cf6);
+    color: #fff; box-shadow: 0 4px 18px rgba(99,102,241,0.32);
+    font-family: inherit; letter-spacing: .02em;
+}
+.gen-btn:hover { transform: translateY(-2px); box-shadow: 0 6px 28px rgba(99,102,241,0.45); }
+.gen-btn:active { transform: translateY(0); }
+.gen-btn.genning { animation: pulse-ring 1s infinite; }
+@keyframes pulse-ring { 0%,100% { box-shadow: 0 0 0 0 rgba(99,102,241,0.4); } 50% { box-shadow: 0 0 0 12px rgba(99,102,241,0); } }
+
+/* ===== Quick Topics ===== */
+.quick-row { display: flex; flex-wrap: wrap; gap: 6px; margin: 12px 0 16px; }
+.quick-tag {
+    padding: 5px 12px; border-radius: 20px; font-size: .75rem; font-weight: 600;
+    border: 1.5px solid var(--border); background: transparent; cursor: pointer;
+    color: var(--text2); transition: .15s; font-family: inherit;
+}
+.quick-tag:hover { border-color: var(--primary); color: var(--primary); background: rgba(99,102,241,0.05); }
+
+/* ===== Prompt Sections ===== */
+.sec-title { font-size: .95rem; font-weight: 700; margin: 18px 0 8px; display: flex; align-items: center; gap: 6px; }
+.prompt-box {
+    background: var(--surface2); border: 1px solid var(--border);
+    border-radius: 13px; padding: 14px 16px; font-size: .82rem;
+    line-height: 1.7; white-space: pre-wrap; word-break: break-word;
+    max-height: 300px; overflow-y: auto; font-family: 'SF Mono', 'Cascadia Code', Consolas, monospace;
+    color: var(--text); position: relative;
+}
+.badge { display: inline-block; padding: 2px 9px; border-radius: 20px; font-size: .7rem; font-weight: 700; vertical-align: middle; }
+.badge-blue { background: #dbeafe; color: #1d4ed8; }
+.badge-green { background: #dcfce7; color: #15803d; }
+.btn-copy {
+    margin-top: 8px; padding: 7px 14px; border: 1.5px solid var(--border); border-radius: 9px;
+    background: transparent; cursor: pointer; font-size: .8rem; font-weight: 600;
+    color: var(--text2); transition: .15s; font-family: inherit;
+}
+.btn-copy:hover { border-color: var(--primary); color: var(--primary); }
+.btn-copy.copied { background: var(--success); color: #fff; border-color: var(--success); }
+
+/* ===== Preview Card (Right Panel) ===== */
+.preview-outer { position: sticky; top: 90px; align-self: start; }
+.preview-card {
+    width: 100%; aspect-ratio: 3/4; border-radius: 17px; overflow: hidden;
+    box-shadow: var(--shadow-lg); position: relative; transition: .4s;
+    max-height: 520px;
+}
+.preview-card:hover { transform: scale(1.015); }
+.preview-scroll { overflow-y: auto; height: 100%; }
+.preview-inner { padding: 20px 18px; min-height: 100%; display: flex; flex-direction: column; }
+
+.pv-head { text-align: center; margin-bottom: 12px; flex-shrink: 0; }
+.pv-icon { font-size: 2rem; }
+.pv-title { font-size: 1.25rem; font-weight: 800; margin: 4px 0 2px; }
+.pv-sub { font-size: .72rem; opacity: .7; }
+.pv-div { height: 2.5px; border-radius: 2px; width: 45%; margin: 7px auto 0; }
+
+.pv-body { flex: 1; background: rgba(255,255,255,0.6); border-radius: 12px; padding: 12px; font-size: .8rem; line-height: 1.6; overflow-y: auto; }
+.pv-sec { margin-bottom: 9px; }
+.pv-sec-title { font-weight: 700; font-size: .82rem; margin-bottom: 3px; display: flex; align-items: center; gap: 3px; }
+.pv-sec p { margin: 2px 0; font-size: .78rem; }
+.pv-footer { margin-top: 10px; border-radius: 9px; padding: 8px 12px; font-size: .76rem; font-weight: 700; text-align: center; flex-shrink: 0; }
+
+/* ===== Export Row ===== */
+.export-row { display: flex; gap: 7px; margin-top: 12px; }
+.export-row .btn { flex: 1; padding: 10px 8px; font-size: .8rem; border-radius: 11px; }
+
+/* ===== History ===== */
+.hist-wrap { margin-top: 20px; }
+.hist-item {
+    padding: 11px 14px; border: 1px solid var(--border); border-radius: 11px;
+    margin-bottom: 7px; cursor: pointer; transition: .15s;
+    display: flex; justify-content: space-between; align-items: center;
+}
+.hist-item:hover { border-color: var(--primary); background: rgba(99,102,241,0.04); }
+.hist-left { display: flex; align-items: center; gap: 8px; }
+.hist-topic { font-weight: 700; font-size: .88rem; }
+.hist-subj { font-size: .73rem; color: var(--text3); }
+.hist-time { font-size: .7rem; color: var(--text3); white-space: nowrap; }
+.btn-clear-hist {
+    margin-left: auto; padding: 4px 10px; border: 1.5px solid #ef4444; border-radius: 8px;
+    background: transparent; cursor: pointer; font-size: .72rem; font-weight: 600;
+    color: #ef4444; transition: .15s; font-family: inherit; white-space: nowrap;
+}
+.btn-clear-hist:hover { background: #ef4444; color: #fff; }
+
+/* ===== Animations ===== */
+.anim-up { animation: fadeUp .45s ease both; }
+@keyframes fadeUp { from { opacity:0; transform:translateY(14px); } to { opacity:1; transform:translateY(0); } }
+.delay-1 { animation-delay: .08s; }
+.delay-2 { animation-delay: .16s; }
+
+/* ===== Misc ===== */
+hr.sd { border: none; border-top: 1px solid var(--border); margin: 16px 0; }
+.tag-sm { font-size: .7rem; padding: 2px 8px; border-radius: 20px; font-weight: 600; display: inline-block; }
+.empty-msg { color: var(--text3); font-size: .85rem; padding: 16px 0; text-align: center; }
+</style>
+</head>
+<body data-theme="light">
+
+<!-- ===== Header ===== -->
+<header class="hdr">
+    <div class="hdr-left">
+        <h1>📇 教学卡片生成器 <span style="opacity:.7;font-weight:600;font-size:.95rem;">Pro</span></h1>
+        <p>14大学科 · 实时预览 · 一键导出 · 适配即梦/Midjourney/Stable Diffusion</p>
+    </div>
+    <div class="hdr-right">
+        <span class="hdr-badge">✨ 提示词已优化至 2025 标准</span>
+        <button class="btn-icon" onclick="toggleTheme()" title="深色模式" id="themeBtn">🌙</button>
+    </div>
+</header>
+
+<div class="wrap">
+<div class="grid-main">
+
+<!-- ========== LEFT: Controls ========== -->
+<div class="card-panel anim-up">
+
+    <!-- Subject Tabs -->
+    <div class="tabs-grid" id="tabsBox"></div>
+
+    <!-- Topic Input -->
+    <label class="label">✏️ 知识点主题</label>
+    <input class="inp" id="topicInput" type="text" placeholder="输入知识点，如：牛顿第一定律、元素周期表、静夜思…" value="牛顿第一定律">
+
+    <!-- Quick Topic Tags -->
+    <div class="quick-row" id="quickRow"></div>
+
+    <!-- Generate -->
+    <button class="gen-btn" id="genBtn" onclick="doGenerate()">✨ 生成提示词 & 实时预览</button>
+
+    <hr class="sd">
+
+    <!-- Image Prompt -->
+    <div class="sec-title">🖼️ 图片提示词 <span class="badge badge-blue">即梦 / 香蕉Pro / MJ</span></div>
+    <div class="prompt-box" id="imgPrompt">👆 输入知识点，点击上方按钮生成</div>
+    <button class="btn-copy" onclick="doCopy('imgPrompt',this)">📋 复制图片提示词</button>
+
+    <!-- Text Prompt -->
+    <div class="sec-title" style="margin-top:18px;">📝 配套文案提示词 <span class="badge badge-green">DeepSeek / 豆包 / ChatGPT</span></div>
+    <div class="prompt-box" id="txtPrompt">👆 输入知识点，点击上方按钮生成</div>
+    <button class="btn-copy" onclick="doCopy('txtPrompt',this)">📋 复制文案提示词</button>
+
+</div>
+
+<!-- ========== RIGHT: Preview ========== -->
+<div class="preview-outer">
+<div class="card-panel anim-up delay-1" style="padding:18px;">
+
+    <div class="sec-title">👁️ 实时预览</div>
+
+    <div class="preview-card" id="previewCard">
+        <div class="preview-scroll">
+            <div class="preview-inner" id="previewInner">
+                <div class="pv-head">
+                    <div class="pv-icon">⚡</div>
+                    <div class="pv-title">牛顿第一定律</div>
+                    <div class="pv-sub">物理定律卡</div>
+                    <div class="pv-div" style="background:#4f46e5;"></div>
+                </div>
+                <div class="pv-body">
+                    <div class="pv-sec">
+                        <div class="pv-sec-title">📐 核心公式</div>
+                        <p style="font-size:1.1rem;font-weight:700;color:#f59e0b;">F = m·a</p>
+                        <p>F：合力（N）｜m：质量（kg）｜a：加速度（m/s²）</p>
+                    </div>
+                    <div class="pv-sec">
+                        <div class="pv-sec-title">🔬 实验图示</div>
+                        <p>[此处显示受力分析图]</p>
+                    </div>
+                    <div class="pv-sec">
+                        <div class="pv-sec-title">🔧 生活例子</div>
+                        <p>紧急刹车时乘客身体前倾 → 惯性</p>
+                    </div>
+                </div>
+                <div class="pv-footer" style="background:#4f46e5;color:#fff;">📝 力是改变运动的原因，不是维持运动的原因</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="export-row">
+        <button class="btn-copy" style="flex:1;text-align:center;" onclick="doExportPNG()">📷 导出 PNG</button>
+        <button class="btn-copy" style="flex:1;text-align:center;" onclick="doSaveHistory()">💾 保存记录</button>
+    </div>
+
+    <!-- History -->
+    <div class="hist-wrap">
+        <div class="sec-title">📚 历史记录 <span class="tag-sm" style="background:var(--border);color:var(--text2);" id="histCount">0</span> <button class="btn-clear-hist" onclick="doClearHistory()" title="清空所有历史记录">🗑️ 清除记录</button></div>
+        <div id="histList"><p class="empty-msg">暂无记录，生成后自动保存</p></div>
+    </div>
+
+</div>
+</div>
+
+</div><!-- /grid-main -->
+</div><!-- /wrap -->
+
+<script>
+/* ================================================================
+   APP STATE
+   ================================================================ */
+let curSubj = 'physics';
+let curTopic = '';
+
+/* ================================================================
+   SUBJECT CONFIG
+   ================================================================ */
+const SUBJ = [
+    {id:'math',     icon:'📐', name:'数学公式',   c1:'#EBF5FF', c2:'#BFDBFE', ac:'#3B82F6'},
+    {id:'chinese',  icon:'📜', name:'语文诗词',   c1:'#FEF9C3', c2:'#FDE68A', ac:'#D97706'},
+    {id:'english',  icon:'🔤', name:'英语单词',   c1:'#FCE7F3', c2:'#FBCFE8', ac:'#DB2777'},
+    {id:'history',  icon:'⏳', name:'历史时间轴', c1:'#FEF3C7', c2:'#FDE68A', ac:'#B45309'},
+    {id:'physics',  icon:'⚡', name:'物理定律',   c1:'#E0EAFF', c2:'#C7D2FE', ac:'#4F46E5'},
+    {id:'chemistry',icon:'🧪', name:'化学方程',   c1:'#D1FAE5', c2:'#A7F3D0', ac:'#059669'},
+    {id:'geography',icon:'🌍', name:'地理图鉴',   c1:'#DCFCE7', c2:'#BBF7D0', ac:'#16A34A'},
+    {id:'biology',  icon:'🧬', name:'生物结构',   c1:'#ECFDF5', c2:'#D1FAE5', ac:'#047857'},
+    {id:'politics', icon:'⚖️', name:'道德与法治',c1:'#EDE9FE', c2:'#DDD6FE', ac:'#7C3AED'},
+    {id:'art',      icon:'🎨', name:'美术鉴赏',   c1:'#FEF3C7', c2:'#FDE68A', ac:'#D97706'},
+    {id:'music',    icon:'🎵', name:'音乐乐理',   c1:'#FCE7F3', c2:'#FBCFE8', ac:'#BE185D'},
+    {id:'sports',   icon:'🏃', name:'体育健康',   c1:'#FFEDD5', c2:'#FED7AA', ac:'#EA580C'},
+    {id:'it',       icon:'💻', name:'信息技术',   c1:'#E0F2FE', c2:'#BAE6FD', ac:'#0284C7'},
+    {id:'science',  icon:'🔬', name:'科学探究',   c1:'#F0FDF4', c2:'#DCFCE7', ac:'#16A34A'},
+];
+
+/* Quick topic suggestions per subject */
+const QUICK = {
+    math:    ['勾股定理', '二次函数', '圆的面积', '三角函数', '一元一次方程'],
+    chinese:  ['静夜思', '水调歌头', '岳阳楼记', '桃花源记', '赤壁赋'],
+    english:  ['achievement', 'beautiful', 'challenge', 'destination', 'enthusiasm'],
+    history:  ['鸦片战争', '辛亥革命', '五四运动', '抗日战争', '新中国成立'],
+    physics:  ['牛顿第一定律', '欧姆定律', '光的反射', '压强公式', '浮力原理'],
+    chemistry:['元素周期表', '化学方程式', '氧化还原反应', '酸碱中和', '有机化合物'],
+    geography:['黄河', '长江', '青藏高原', '热带雨林', '季风气候'],
+    biology:  ['细胞结构', '光合作用', '人体消化系统', '遗传基因', '生态系统'],
+    politics: ['诚信', '宪法', '未成年人保护法', '环保责任', '网络安全'],
+    art:      ['蒙娜丽莎', '星夜', '清明上河图', '向日葵', '千里江山图'],
+    music:    ['四分音符', '高音谱号', '节拍', '音阶', '和弦'],
+    sports:   ['篮球投篮', '跑步呼吸法', '引体向上', '坐位体前屈', '接力跑'],
+    it:       ['变量', '循环结构', '条件判断', '数组', '函数'],
+    science:  ['彩虹的形成', '浮力现象', '种子发芽', '月相变化', '水的循环'],
+};
+
+/* ================================================================
+   PROMPT TEMPLATES (Optimized)
+   ================================================================ */
+const TPL = {
+
+/* -------- MATH -------- */
+math: {
+    img: `【教学知识卡片 · 数学】\n主题：{topic}\n\n■ 视觉风格（严格）：\n· 扁平信息图，浅蓝（#EBF5FF→#BFDBFE）渐变背景\n· 几何图形：黑色手绘线条，角度/边长用红色标出\n· 公式：大号字体 + 橙色（#FF8C00）圆角高亮框\n· 整体干净、信息密度高，像优质学霸笔记\n\n■ 3:4 竖版布局：\n┌──────────────────────────────┐\n│ 顶部：「{topic}」大标题                │\n│       核心定理 / 公式 / 适用条件        │\n│       蓝色装饰线（3px, 50%宽）       │\n│\n│ [左侧] 标准图形                        │\n│  · 手绘几何图，标注已知条件           │\n│  · 直角/角度/边长 红色标记            │\n│\n│ [右侧] 公式 + 符号说明                │\n│  · 公式（大号 + 橙色框）              │\n│  · 每个符号含义（bullet list）        │\n│\n│ [中下] 推导步骤（蓝圈数字 ① ② ③）│\n│\n│ [底部] 📐 经典例题（虚线气泡框）    │\n│  · 题目（具体数值） + 解答           │\n│\n│ [最底] 记忆口诀（彩色渐变条带）      │\n└──────────────────────────────┘\n\n■ 负面提示词（AI必须避免）：\n卡通风格，3D渲染，厚重阴影，文字模糊，乱码，花哨装饰，过于幼稚，低分辨率，水印，文字溢出边框\n\n■ 适配工具：\n· 即梦/香蕉Pro：直接粘贴整段\n· Midjourney v6：末尾加 --ar 3:4 --style raw --v 6\n· Stable Diffusion：CFG 7-9，Steps 30+`,
+    txt: `你是初中/高中数学老师，擅长把抽象公式讲得直观好懂。\n\n请根据「{topic}」写一段 120-150 字讲解文案，发给中学生看。\n\n结构（严格按顺序）：\n1.【大白话解释】一句话说清这是什么（假设学生完全没听过）\n2.【生活例子】一个生活中的场景，让抽象概念变具体\n3.【记忆口诀】朗朗上口，最好有节奏感\n4.【考考你】一个互动小问题\n\n语气：像隔壁班的数学课代表在讲题，亲切、不装、不啰嗦。\n输出：纯文本，连贯自然，不标序号。`
+},
+
+/* -------- CHINESE -------- */
+chinese: {
+    img: `【教学知识卡片 · 语文古诗词】\n主题：{topic}\n\n■ 视觉风格：\n· 淡雅水墨，仿宣纸纹理（米黄色调 #FEF9C3）\n· 书法体标题 + 清晰正文字体\n· 点缀：竹叶/墨点/朱红印章小插图\n· 整体像古籍的一页，有文化感\n\n■ 3:4 竖版布局：\n┌──────────────────────────────┐\n│ [顶部] 诗名（大号书法体）              │\n│         作者 · 朝代（小字，灰色）      │\n│\n│ [左侧·竖排] 全诗正文                  │\n│  · 重点名句 ★ 红色下划线标注         │\n│  · 难字右上角标拼音（小号）          │\n│\n│ [右侧] 🔖 注释                       │\n│  · 2-3个难字词解释（简明）          │\n│  📖 译文                             │\n│  · 2-3行白话翻译                    │\n│\n│ [中下] 🌟 名句赏析（虚线框）        │\n│  · 针对最出名的一句写赏析            │\n│\n│ [底部] 🧠 记忆钩子                   │\n│  · 画面联想 / 有趣背景故事           │\n└──────────────────────────────┘\n\n■ 负面提示词：卡通风格，现代元素，花哨背景，文字模糊，排版混乱`,
+    txt: `你是语文老师，擅长把古诗词讲得有画面感。\n\n请根据古诗「{topic}」写一段 120 字以内讲解文案。\n\n结构：\n1. 创作背景（一句话：什么情况下写的）\n2. 名句画面感（让学生闭眼能看见）\n3. 记忆方法（联想/画面/故事，任选）\n4. 背诵小提示\n\n语气：像早读课上和老师聊这首诗，有温度、有画面。`
+},
+
+/* -------- ENGLISH -------- */
+english: {
+    img: `【教学知识卡片 · 英语单词】\n主题：{topic}\n\n■ 视觉风格：\n· 活泼涂鸦风，明亮纯色背景（淡粉/淡蓝/淡黄）\n· 单词闪卡（Flashcard）设计感\n· 所有英文用清晰无衬线字体\n\n■ 3:4 竖版布局：\n┌──────────────────────────────┐\n│ [顶部·最大] {topic}（粗体，字号最大） │\n│         /fəˈnetɪk/  n. v. adj.     │\n│\n│ [左侧] 📖 释义与变形                │\n│  · 中文释义（1-3个）                 │\n│  · 词形变化                          │\n│  · 常见搭配（collocation）          │\n│\n│ [右侧] 💡 记忆法                     │\n│  · 词根词缀 OR 谐音联想             │\n│\n│ [中下] 🔊 例句（2条）               │\n│  · 英文例句（单词用 ____ 标注）     │\n│  · 中文翻译                          │\n│\n│ [底部] ⭐ 造句挑战                   │\n└──────────────────────────────┘\n\n■ 负面提示词：过于幼稚卡通，模糊文字，乱码，水印`,
+    txt: `你是英语老师，用记忆曲线+联想记忆帮学生搞定单词「{topic}」。\n\n写一段 90 字以内记忆辅助文案：\n1. 核心中文意思（最常用那个）\n2. 联想记忆法（词根/谐音/画面，要生动）\n3. 一个超简单例句（初/高中水平）\n4. 互动：给提示，让学生自己造句\n\n语气：像背单词APP推送，短小精悍，有互动感。`
+},
+
+/* -------- HISTORY -------- */
+history: {
+    img: `【教学知识卡片 · 历史】\n主题：{topic}\n\n■ 视觉风格：\n· 复古羊皮纸/古籍风，暖棕色调（#F5E6D0 背景）\n· 时间轴元素，古风边框装饰\n· 有"历史厚重感"，但不昏暗\n\n■ 3:4 竖版布局：\n┌──────────────────────────────┐\n│ [顶部] {topic} 大标题                   │\n│         精确时间（年份/朝代）          │\n│\n│ [左侧] 👤 关键人物（2-3人）          │\n│\n│ [中间] ⚡ 事件经过（带图标短句）    │\n│\n│ [右侧] 📌 历史意义（虚线框）         │\n│\n│ [中下] 🧠 对比记忆                   │\n│\n│ [底部] 📝 三字口诀（印章样式）       │\n└──────────────────────────────┘\n\n■ 负面提示词：现代元素，卡通，色彩过艳，文字模糊`,
+    txt: `你是历史老师，擅长把历史事件讲成故事。\n\n根据「{topic}」写 130 字以内总结文案：\n1. 时间+地点+事件（一句话）\n2. 与相似事件的对比差异（帮学生区分考点）\n3. 记忆口诀（押韵好记）\n4. "考考你"：选择题风格提问\n\n语气：像课前5分钟讲故事，有画面感、有悬念。`
+},
+
+/* -------- PHYSICS -------- */
+physics: {
+    img: `【教学知识卡片 · 物理】\n主题：{topic}\n\n■ 视觉风格：\n· 科技感扁平插画，深蓝（#1E3A5F）→ 深灰渐变\n· 青色/黄色亮线勾勒图形\n· 公式和符号必须 100% 准确清晰\n\n■ 3:4 竖版布局：\n┌──────────────────────────────┐\n│ [顶部] {topic} 大标题                    │\n│         定律 / 公式 / 原理              │\n│\n│ [左侧] 📐 公式与符号                   │\n│  · 核心公式（大号，黄色高亮）        │\n│  · 每个符号含义                       │\n│\n│ [中间] 🔬 实验/现象图解                │\n│  · 受力分析图/光路图/电路图          │\n│  · 箭头标注方向                       │\n│\n│ [右侧] 📋 条件与单位                   │\n│  · 适用条件                           │\n│  · 常见单位（及换算）                 │\n│\n│ [中下] 🔧 生活应用                     │\n│\n│ [底部] 📝 一句话记忆                   │\n└──────────────────────────────┘\n\n■ 特别注意：物理公式符号必须100%准确！\n■ 负面提示词：卡通化导致不精确，公式错误，文字模糊`,
+    txt: `你是物理老师，最擅长用生活例子讲清原理。\n\n根据「{topic}」写 150 字以内讲解文案：\n1. 大白话解释（学生完全没听过也能懂）\n2. 一个非课本上的生活例子（越日常越好）\n3. 易错点提醒（考试常坑）\n4. "想一想"提问\n\n语气：像实验室里老师边演示边讲解，生动不枯燥。`
+},
+
+/* -------- CHEMISTRY -------- */
+chemistry: {
+    img: `【教学知识卡片 · 化学】\n主题：{topic}\n\n■ 视觉风格：\n· 实验笔记风，浅绿（#ECFDF5）背景\n· 试管/烧杯/分子结构手绘小插图\n· 方程式必须配平！符号100%准确！\n\n■ 3:4 竖版布局：\n┌──────────────────────────────┐\n│ [顶部] {topic} 大标题                    │\n│\n│ [左侧] 🧪 化学方程式                   │\n│  · 配平方程式（大号，蓝色高亮）     │\n│  · 物质状态 (s)(l)(g)(aq)           │\n│\n│ [中间] 🔍 反应现象                     │\n│  · 颜色变化/气泡/沉淀/放热          │\n│\n│ [右侧] ⚛️ 微观解释                    │\n│  · 简单粒子图                         │\n│  · 微观本质一句话                    │\n│\n│ [中下] 📝 巧记口诀                     │\n│\n│ [底部] ⚠️ 注意事项                     │\n└──────────────────────────────┘\n\n■ 特别注意：化学方程式必须配平！`,
+    txt: `你是化学老师，擅长把抽象反应讲得直观。\n\n根据「{topic}」写 130 字以内讲解文案：\n1. 反应类型/物质特点（一句话定性）\n2. 现象描述 + 方程式解读\n3. 记忆口诀\n4. 小实验建议（安全范围内）\n\n语气：像做实验演示，边做边讲，有观察有思考。`
+},
+
+/* -------- Cut for brevity - other subjects follow same pattern -------- */
+geography: {
+    img: `【教学知识卡片 · 地理】\n主题：{topic}\n\n■ 视觉风格：自然地图风，浅绿→浅蓝渐变，清新户外感。\n\n■ 3:4 竖版布局：\n[顶部] 大标题 + 自然/人文地理标签\n[左侧] 分布/结构示意图（标注关键位置）\n[中间] 特征与成因（3个要点+箭头流程图）\n[右侧] 典型例子（世界/中国案例+关键数据）\n[中下] 对比记忆\n[底部] 趣味冷知识\n\n■ 负面提示词：卡通地图，地理信息不准确，文字模糊`,
+    txt: `你是地理老师，讲起各地风物如数家珍。\n\n根据「{topic}」写 130 字以内讲解文案：\n1. 地理位置+基本特征（一句话定位）\n2. 形成原因（大白话）\n3. 对比记忆法\n4. "考考你"：填空题风格提问\n\n语气：像旅游节目主持人，在实地讲解，有画面有知识。`
+},
+biology: {
+    img: `【教学知识卡片 · 生物】\n主题：{topic}\n\n■ 视觉风格：自然手绘风，浅绿背景，科学准确+手绘感。\n\n■ 3:4 竖版布局：\n[顶部] 大标题 + 结构/功能/过程标签\n[左侧] 结构简图（线条引出标注各部位）\n[中间] 功能描述（列表+图标）\n[右侧] 生活联系（与健康/生活相关）\n[中下] 背诵口诀\n[底部] 实验观察建议\n\n■ 负面提示词：过于卡通导致不科学，结构标注错误`,
+    txt: `你是生物老师，擅长把生命现象讲得有趣。\n\n根据「{topic}」写 130 字以内讲解文案：\n1. 结构/过程基本介绍（大白话）\n2. 核心功能一句话总结\n3. 重复记忆口诀\n4. "联系生活"小提醒\n\n语气：像生物课代表课间讲重点，轻松但准确。`
+},
+politics: {
+    img: `【教学知识卡片 · 道德与法治】\n主题：{topic}\n\n■ 视觉风格：简洁正式，浅蓝背景，正面积极庄重。\n\n■ 3:4 竖版布局：\n[顶部] 大标题 + 道德/法律/责任标签\n[左侧] 核心观点（2-3要点+图标）\n[中间] 生活情境（场景图+正确/错误对比）\n[右侧] 法律条文/名人名言（浅色框）\n[中下] 行动指南（2条具体建议）\n[底部] 一句话记心间（顺口溜/警句）\n\n■ 负面提示词：过于卡通，不庄重，文字模糊`,
+    txt: `你是道德与法治课老师，擅长用小事讲大道理。\n\n根据「{topic}」写 130 字以内讲解文案：\n1. 为什么这原则很重要（一句话）\n2. 校园/家庭中具体例子\n3. 重复行动指南中一条建议\n4. "向榜样学习"鼓励语\n\n语气：像班主任晨会讲话，有温度有力量，不刻板。`
+},
+art: {
+    img: `【教学知识卡片 · 美术鉴赏】\n主题：{topic}\n\n■ 视觉风格：艺术画廊风，浅米色背景，有艺术感但文字清晰。\n\n■ 3:4 竖版布局：\n[顶部] 作品名+作者+流派/时代\n[左侧] 作品简图（简化版或标志性元素）\n[中间] 艺术特点（色彩/笔触/构图 3要点）\n[右侧] 创作背景（画家生平+时代）\n[中下] 趣味知识（冷知识/有趣故事）\n[底部] 小挑战（鼓励学生模仿风格）\n\n■ 负面提示词：文字模糊，排版混乱，颜色杂乱`,
+    txt: `你是美术老师，懂艺术也懂怎么让学生爱上艺术。\n\n根据「{topic}」写 120 字以内讲解文案：\n1. 作品和作者介绍（一句话）\n2. 最突出艺术特点（学生能懂的话）\n3. 有趣小故事（画家轶事/创作背景）\n4. 鼓励学生去博物馆/翻开画册/自己试试\n\n语气：像美术馆讲解员，有热情有知识，不装懂。`
+},
+music: {
+    img: `【教学知识卡片 · 音乐乐理】\n主题：{topic}\n\n■ 视觉风格：活泼音乐主题，五线谱背景，色彩明亮。\n\n■ 3:4 竖版布局：\n[顶部] 乐理术语大标题 + 音标/定义\n[左侧] 符号放大图 + 含义解释\n[中间] 节奏示例（"哒 哒 哒"+强弱拍标注）\n[右侧] 名曲片段（简谱/五线谱+歌曲名）\n[中下] 记忆顺口溜\n[底部] 听一听（推荐歌曲）\n\n■ 负面提示词：文字模糊，五线谱不准确，配色过暗`,
+    txt: `你是音乐老师，节奏感强，讲乐理像打拍子一样清晰。\n\n根据「{topic}」写 100 字以内讲解文案：\n1. 简单解释这个乐理知识\n2. 用身体打击乐/拍手来示范（文字描述）\n3. 念一遍顺口溜\n4. 鼓励学生去听一首歌，找找这个乐理\n\n语气：像音乐教室互动课，有节奏有互动。`
+},
+sports: {
+    img: `【教学知识卡片 · 体育健康】\n主题：{topic}\n\n■ 视觉风格：运动活力风，浅绿/浅橙背景，人物简笔画动态感强。\n\n■ 3:4 竖版布局：\n[顶部] 运动项目/健康知识大标题\n[左侧] 动作分解图（3-4帧，箭头标注发力顺序）\n[中间] 锻炼价值（❤️💪🧠图标+文字）\n[右侧] 常见错误与纠正\n[中下] 安全小贴士\n[底部] 每日挑战（简单运动小任务）\n\n■ 负面提示词：文字模糊，动作图示不准确，配色过暗`,
+    txt: `你是体育老师，阳光专业，最懂怎么让学生爱上运动。\n\n根据「{topic}」写 120 字以内讲解文案：\n1. 该运动/健康知识基本要点（一句话）\n2. 一个常见错误+改正方法\n3. 安全小贴士\n4. 鼓励学生每天坚持，慢慢就能看到进步\n\n语气：像体育课上老师，有活力有耐心，偶尔开个玩笑。`
+},
+it: {
+    img: `【教学知识卡片 · 信息技术】\n主题：{topic}\n\n■ 视觉风格：科技数码风，深蓝/黑色背景，霓虹色文字。\n\n■ 3:4 竖版布局：\n[顶部] 概念/操作大标题\n[左侧] 核心概念（图标+文字+简单流程图/代码片段）\n[中间] 操作步骤（带数字圆圈 ① ② ③）\n[右侧] 实际应用（生活中的一个场景）\n[中下] 快捷键/记忆口诀\n[底部] 试一试（简单练习任务）\n\n■ 负面提示词：过于花哨导致不清晰，代码错误，文字模糊\n■ 注意：如涉及代码，必须语法正确！`,
+    txt: `你是信息技术老师，最擅长用比喻把编程讲得小学生都懂。\n\n根据「{topic}」写 120 字以内讲解文案：\n1. 用比喻解释概念（如"变量=储物盒"）\n2. 按步骤演示操作（清晰可跟随）\n3. 一个实用技巧\n4. 小任务：让学生自己动手试试\n\n语气：像编程训练营教练，技术强但不高冷，讲得清楚。`
+},
+science: {
+    img: `【教学知识卡片 · 科学探究（小学）】\n主题：{topic}\n\n■ 视觉风格：趣味科学实验风，浅蓝背景，卡通但不幼稚，色彩鲜艳激发好奇心。\n\n■ 3:4 竖版布局：\n[顶部] 科学现象/实验大标题\n[左侧] 现象观察（画生活中的科学现象+引导提问）\n[中间] 动手做（3步实验，材料来自家里）\n[右侧] 科学原理（孩子能懂的语言+简单示意图）\n[中下] 想一想（延伸提问）\n[底部] 科学日志（建议记录观察结果）\n\n■ 负面提示词：文字超出小学生理解，配色过暗，排版拥挤`,
+    txt: `你是科学课老师，最擅长带孩子发现生活中的科学奥秘。\n\n根据「{topic}」写 130 字以内讲解文案：\n1. 用问题引出生活中的有趣现象\n2. 描述实验步骤和预期\n3. 用大白话解释科学原理\n4. 鼓励学生自己动手试试，把结果记下来\n\n语气：像科学夏令营导师，充满好奇心，善于引导提问。`
+},
+};
+
+/* ================================================================
+   PREVIEW CONTENT DATABASE
+   Key: "subject|topic" → preview HTML
+   ================================================================ */
+const PREVIEW = {
+    // ===== MATH =====
+    'math|勾股定理': `<div class="pv-sec"><div class="pv-sec-title">📐 定理内容</div><p style="font-size:1.15rem;font-weight:700;color:#FF8C00;">a² + b² = c²</p><p>直角三角形两直角边的平方和等于斜边的平方</p></div><div class="pv-sec"><div class="pv-sec-title">🔺 几何图形</div><p>[图示：直角三角形ABC，∠C=90°]<br>直角边 a, b → 斜边 c</p></div><div class="pv-sec"><div class="pv-sec-title">📖 推导思路</div><p>① 作直角三角形<br>② 以各边为边长作正方形<br>③ 面积相等 → a²+b²=c²</p></div><div class="pv-sec"><div class="pv-sec-title">💡 经典例题</div><p>直角三角形两直角边为 3 和 4，求斜边。<br>解：c²=3²+4²=25，c=5 ✓</p></div>`,
+    'math|二次函数': `<div class="pv-sec"><div class="pv-sec-title">📐 标准形式</div><p style="font-size:1.1rem;font-weight:700;color:#FF8C00;">y = ax² + bx + c</p><p>(a ≠ 0，a、b、c 为常数)</p></div><div class="pv-sec"><div class="pv-sec-title">🔺 抛物线性质</div><p>· a>0：开口向上，有最小值<br>· a<0：开口向下，有最大值<br>· 对称轴：x = -b/(2a)</p></div><div class="pv-sec"><div class="pv-sec-title">📖 顶点坐标</div><p>顶点：( -b/(2a)，(4ac-b²)/(4a) )</p></div><div class="pv-sec"><div class="pv-sec-title">💡 举例</div><p>y = x² - 4x + 3<br>对称轴 x=2，顶点(2,-1)，与x轴交点(1,0)(3,0)</p></div>`,
+
+    // ===== PHYSICS =====
+    'physics|牛顿第一定律': `<div class="pv-sec"><div class="pv-sec-title">⚡ 定律内容</div><p style="font-size:1.05rem;font-weight:700;">一切物体在没有受到外力作用时，总保持静止或匀速直线运动状态</p></div><div class="pv-sec"><div class="pv-sec-title">📐 核心公式</div><p style="font-weight:700;color:#f59e0b;">ΣF = 0 → 匀速或静止</p><p>不受力或合力为零时，运动状态不变</p></div><div class="pv-sec"><div class="pv-sec-title">🔬 生活例子</div><p>🚌 公交车急刹车 → 乘客身体前倾<br>🛏️ 猛然抽出桌布 → 餐具留在原地<br>🚀 宇航员在太空 → 持续匀速飞行</p></div><div class="pv-sec"><div class="pv-sec-title">⚠️ 易错点</div><p>· 惯性是性质，不是力！<br>· 速度大 ≠ 惯性大（质量才决定惯性）</p></div>`,
+    'physics|欧姆定律': `<div class="pv-sec"><div class="pv-sec-title">⚡ 定律公式</div><p style="font-size:1.2rem;font-weight:800;color:#f59e0b;">I = U / R</p><p>电流(A) = 电压(V) ÷ 电阻(Ω)</p></div><div class="pv-sec"><div class="pv-sec-title">🔬 电路图</div><p>[电源] — [开关] — [电阻R]<br>          ↑ 电流表A<br>    ↑ 电压表V（并联）</p></div><div class="pv-sec"><div class="pv-sec-title">📖 变形公式</div><p>U = I·R　｜　R = U/I</p></div><div class="pv-sec"><div class="pv-sec-title">💡 例题</div><p>电阻 10Ω，电流 0.3A，求电压。<br>U = 0.3×10 = 3V ✓</p></div>`,
+
+    // ===== CHEMISTRY =====
+    'chemistry|元素周期表': `<div class="pv-sec"><div class="pv-sec-title">🧪 基本结构</div><p>7个周期 × 18个族<br>· 周期：电子层数<br>· 族：最外层电子数</p></div><div class="pv-sec"><div class="pv-sec-title">📊 关键区域</div><p>· 左侧：金属元素（Na、Fe、Cu）<br>· 右上：非金属（O、Cl）<br>· 右下：稀有气体（He、Ne）</p></div><div class="pv-sec"><div class="pv-sec-title">💡 记忆口诀</div><p>"氢氦锂铍硼，碳氮氧氟氖"<br>"钠镁铝硅磷，硫氯氩钾钙"</p></div><div class="pv-sec"><div class="pv-sec-title">🔍 应用</div><p>根据位置推测：化合价、金属性、原子半径</p></div>`,
+
+    // ===== CHINESE =====
+    'chinese|静夜思': `<div class="pv-sec"><div class="pv-sec-title">📜 原文</div><p style="font-style:italic;line-height:2;"><b>床前明月光</b>，疑是地上霜。<br><b>举头望明月</b>，低头思故乡。</p></div><div class="pv-sec"><div class="pv-sec-title">🔖 注释</div><p>· 疑：好像，以为<br>· 举头：抬头<br>· 思：思念</p></div><div class="pv-sec"><div class="pv-sec-title">📖 译文</div><p>床前洒满月光，好像地上泛起白霜。抬头仰望明月，低头思念故乡。</p></div><div class="pv-sec"><div class="pv-sec-title">🌟 赏析</div><p>"举头"与"低头"形成动作对比，将望月与思乡自然连接，含蓄深沉。</p></div>`,
+
+    // ===== ENGLISH =====
+    'english|achievement': `<div style="text-align:center;margin-bottom:10px;"><div style="font-size:1.5rem;font-weight:800;">achievement</div><div style="font-size:.82rem;color:#666;">/əˈtʃiːvmənt/ · n.</div></div><div class="pv-sec"><div class="pv-sec-title">📖 释义</div><p>· 成就，成绩<br>· 完成，达到</p></div><div class="pv-sec"><div class="pv-sec-title">🔄 变形</div><p>achieve (v.) → achievement (n.)<br>复数：achievements</p></div><div class="pv-sec"><div class="pv-sec-title">💡 记忆法</div><p>a（加强）+ chieve（= chief，头）→ 出人头地 → 成就</p></div><div class="pv-sec"><div class="pv-sec-title">🔊 例句</div><p>· ____ is the key to success.（努力是成功的关键）<br>· She made great ____ in math.（她在数学上取得巨大成就）</p></div>`,
+
+    // ===== BIOLOGY =====
+    'biology|细胞结构': `<div class="pv-sec"><div class="pv-sec-title">🧬 动物细胞结构</div><p>① 细胞膜 — 保护+控制物质进出<br>② 细胞质 — 生命活动场所<br>③ 细胞核 — 控制中心（DNA在这里）<br>④ 线粒体 — "动力车间"，供能量</p></div><div class="pv-sec"><div class="pv-sec-title">🌿 植物细胞额外结构</div><p>⑤ 细胞壁 — 支持和保护<br>⑥ 叶绿体 — 光合作用场所<br>⑦ 液泡 — 含细胞液</p></div><div class="pv-sec"><div class="pv-sec-title">📝 背诵口诀</div><p>"细胞膜，控进出；细胞质，活动处；细胞核，指挥台；线粒体，供能量"</p></div>`,
+};
+
+/* ================================================================
+   INIT
+   ================================================================ */
+function init() {
+    renderTabs();
+    renderQuickTags();
+    loadHistory();
+    // auto generate
+    setTimeout(doGenerate, 300);
+    // restore theme
+    const t = localStorage.getItem('tfc-theme');
+    if (t === 'dark') { document.body.setAttribute('data-theme','dark'); document.getElementById('themeBtn').textContent='☀️'; }
+}
+
+/* ================================================================
+   RENDER TABS
+   ================================================================ */
+function renderTabs() {
+    document.getElementById('tabsBox').innerHTML = SUBJ.map(s =>
+        `<button class="tab-btn ${s.id===curSubj?'on':''}" onclick="pickSubj('${s.id}')">${s.icon} ${s.name}</button>`
+    ).join('');
+}
+function pickSubj(id) {
+    curSubj = id;
+    renderTabs();
+    renderQuickTags();
+    const inp = document.getElementById('topicInput');
+    if (inp.value.trim()) doGenerate();
+}
+
+/* ================================================================
+   QUICK TAGS
+   ================================================================ */
+function renderQuickTags() {
+    const topics = QUICK[curSubj] || [];
+    document.getElementById('quickRow').innerHTML = topics.map(t =>
+        `<button class="quick-tag" onclick="fillTopic('${t.replace(/'/g,"\\'")}')">${t}</button>`
+    ).join('');
+}
+function fillTopic(t) {
+    document.getElementById('topicInput').value = t;
+    doGenerate();
+}
+
+/* ================================================================
+   GENERATE
+   ================================================================ */
+function doGenerate() {
+    const topic = document.getElementById('topicInput').value.trim();
+    if (!topic) { alert('请输入知识点主题'); return; }
+    curTopic = topic;
+
+    const tpl = TPL[curSubj];
+    if (!tpl) return;
+
+    // fill prompts
+    document.getElementById('imgPrompt').textContent = tpl.img.replace(/\{topic\}/g, topic);
+    document.getElementById('txtPrompt').textContent = tpl.txt.replace(/\{topic\}/g, topic);
+
+    // render preview
+    renderPreview(topic);
+
+    // save to history automatically
+    autoSaveHistory(topic, tpl.img.replace(/\{topic\}/g, topic), tpl.txt.replace(/\{topic\}/g, topic));
+
+    // button animation
+    const btn = document.getElementById('genBtn');
+    btn.classList.add('genning');
+    setTimeout(()=> btn.classList.remove('genning'), 1000);
+}
+
+/* ================================================================
+   RENDER PREVIEW
+   ================================================================ */
+function renderPreview(topic) {
+    const s = SUBJ.find(x=>x.id===curSubj) || SUBJ[0];
+    const bg = `linear-gradient(160deg, ${s.c1}, ${s.c2})`;
+
+    // check if we have specific preview content
+    const key = `${curSubj}|${topic}`;
+    const bodyHTML = PREVIEW[key] || getGenericPreview(curSubj, topic);
+
+    document.getElementById('previewCard').style.background = bg;
+    document.getElementById('previewInner').innerHTML = `
+        <div class="pv-head">
+            <div class="pv-icon">${s.icon}</div>
+            <div class="pv-title" style="color:${s.ac}">${topic}</div>
+            <div class="pv-sub">${s.name}</div>
+            <div class="pv-div" style="background:${s.ac}"></div>
+        </div>
+        <div class="pv-body">${bodyHTML}</div>
+        <div class="pv-footer" style="background:${s.ac};color:#fff;">📝 记忆口诀：{{填写口诀}}</div>
+    `;
+}
+
+function getGenericPreview(subj, topic) {
+    const map = {
+        math: `<div class="pv-sec"><div class="pv-sec-title">📐 公式/定理</div><p style="font-weight:700;color:#FF8C00;">在此处显示公式</p></div><div class="pv-sec"><div class="pv-sec-title">🔺 图示</div><p>几何图形 / 示意图</p></div><div class="pv-sec"><div class="pv-sec-title">📖 步骤</div><p>① 第一步<br>② 第二步<br>③ 第三步</p></div><div class="pv-sec"><div class="pv-sec-title">💡 例题</div><p>题目 + 解答</p></div>`,
+        physics: `<div class="pv-sec"><div class="pv-sec-title">⚡ 定律/公式</div><p style="font-weight:700;">公式显示区</p></div><div class="pv-sec"><div class="pv-sec-title">🔬 示意图</div><p>受力分析图 / 实验装置</p></div><div class="pv-sec"><div class="pv-sec-title">🔧 生活应用</div><p>生活中的例子</p></div><div class="pv-sec"><div class="pv-sec-title">⚠️ 易错点</div><p>考试常坑提醒</p></div>`,
+        chemistry: `<div class="pv-sec"><div class="pv-sec-title">🧪 化学方程式</div><p style="font-weight:700;">配平方程式</p></div><div class="pv-sec"><div class="pv-sec-title">🔍 反应现象</div><p>颜色变化 / 气泡 / 沉淀</p></div><div class="pv-sec"><div class="pv-sec-title">⚛️ 微观解释</div><p>粒子层面解释</p></div><div class="pv-sec"><div class="pv-sec-title">📝 巧记</div><p>记忆口诀</p></div>`,
+        chinese: `<div class="pv-sec"><div class="pv-sec-title">📜 原文</div><p style="font-style:italic;line-height:2;">[诗文内容]</p></div><div class="pv-sec"><div class="pv-sec-title">🔖 注释</div><p>难字词解释</p></div><div class="pv-sec"><div class="pv-sec-title">📖 译文</div><p>白话翻译</p></div><div class="pv-sec"><div class="pv-sec-title">🌟 赏析</div><p>名句赏析</p></div>`,
+        english: `<div style="text-align:center;margin-bottom:10px;"><div style="font-size:1.5rem;font-weight:800;">${topic}</div><div style="font-size:.82rem;color:#666;">/fəˈnetɪk/ · n. v. adj.</div></div><div class="pv-sec"><div class="pv-sec-title">📖 释义</div><p>中文释义 + 搭配</p></div><div class="pv-sec"><div class="pv-sec-title">💡 记忆法</div><p>联想记忆内容</p></div><div class="pv-sec"><div class="pv-sec-title">🔊 例句</div><p>英文例句 + 中文翻译</p></div>`,
+    };
+    return map[subj] || `<div class="pv-sec"><div class="pv-sec-title">📖 核心内容</div><p>知识点详细内容</p></div><div class="pv-sec"><div class="pv-sec-title">💡 示例</div><p>具体例子或应用题</p></div><div class="pv-sec"><div class="pv-sec-title">🔍 要点</div><p>关键要点和易错提醒</p></div><div class="pv-sec"><div class="pv-sec-title">📝 口诀</div><p>记忆口诀</p></div>`;
+}
+
+/* ================================================================
+   COPY
+   ================================================================ */
+function doCopy(id, btn) {
+    const text = document.getElementById(id).textContent;
+    navigator.clipboard.writeText(text).then(()=>{
+        const orig = btn.textContent;
+        btn.textContent = '✅ 已复制';
+        btn.classList.add('copied');
+        setTimeout(()=>{ btn.textContent=orig; btn.classList.remove('copied'); }, 1500);
+    }).catch(()=> alert('复制失败，请手动选择复制'));
+}
+
+/* ================================================================
+   THEME
+   ================================================================ */
+function toggleTheme() {
+    const now = document.body.getAttribute('data-theme');
+    const next = now==='dark'?'light':'dark';
+    document.body.setAttribute('data-theme', next);
+    document.getElementById('themeBtn').textContent = next==='dark'?'☀️':'🌙';
+    localStorage.setItem('tfc-theme', next);
+}
+
+/* ================================================================
+   HISTORY
+   ================================================================ */
+function autoSaveHistory(topic, imgP, txtP) {
+    let hist = JSON.parse(localStorage.getItem('tfc-hist') || '[]');
+    // avoid duplicate
+    if (hist.length && hist[0].topic===topic && hist[0].subject===curSubj) return;
+    hist.unshift({ subject: curSubj, topic, time: new Date().toLocaleString('zh-CN'), imgPrompt: imgP, txtPrompt: txtP });
+    hist = hist.slice(0, 30);
+    localStorage.setItem('tfc-hist', JSON.stringify(hist));
+    loadHistory();
+}
+function doSaveHistory() {
+    const topic = document.getElementById('topicInput').value.trim();
+    if (!topic) { alert('请先输入知识点'); return; }
+    alert('✅ 已自动保存到历史记录（每次生成时自动保存）');
+}
+function loadHistory() {
+    const hist = JSON.parse(localStorage.getItem('tfc-hist') || '[]');
+    document.getElementById('histCount').textContent = hist.length;
+    const box = document.getElementById('histList');
+    if (!hist.length) { box.innerHTML = '<p class="empty-msg">暂无记录，生成后自动保存</p>'; return; }
+    box.innerHTML = hist.map((h,i)=>{
+        const s = SUBJ.find(x=>x.id===h.subject);
+        return `<div class="hist-item" onclick="restoreHist(${i})"><div class="hist-left"><span style="font-size:1.2rem;">${s?s.icon:'📇'}</span><span class="hist-topic">${h.topic}</span><span class="hist-subj">${s?s.name:''}</span></div><span class="hist-time">${h.time}</span></div>`;
+    }).join('');
+}
+function restoreHist(i) {
+    const hist = JSON.parse(localStorage.getItem('tfc-hist') || '[]');
+    const h = hist[i]; if (!h) return;
+    curSubj = h.subject;
+    document.getElementById('topicInput').value = h.topic;
+    renderTabs();
+    renderQuickTags();
+    document.getElementById('imgPrompt').textContent = h.imgPrompt;
+    document.getElementById('txtPrompt').textContent = h.txtPrompt;
+    renderPreview(h.topic);
+}
+function doClearHistory() {
+    const hist = JSON.parse(localStorage.getItem('tfc-hist') || '[]');
+    if (!hist.length) { alert('历史记录已经是空的，无需清除'); return; }
+    if (!confirm('确定要清除全部 ' + hist.length + ' 条历史记录吗？\n\n⚠️ 此操作不可撤销！')) return;
+    localStorage.removeItem('tfc-hist');
+    loadHistory();
+    alert('✅ 已清除全部历史记录');
+}
+
+/* ================================================================
+   EXPORT PNG
+   ================================================================ */
+function doExportPNG() {
+    const card = document.getElementById('previewCard');
+    // load html2canvas dynamically
+    if (window.html2canvas) { doExportPNG2(card); return; }
+    const script = document.createElement('script');
+    script.src = 'https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js';
+    script.onload = ()=> doExportPNG2(card);
+    script.onerror = ()=> alert('导出库加载失败，请检查网络连接后重试');
+    document.head.appendChild(script);
+}
+function doExportPNG2(card) {
+    html2canvas(card, { scale: 2, useCORS: true, backgroundColor: null }).then(canvas => {
+        const link = document.createElement('a');
+        link.download = `教学卡片_${curTopic}.png`;
+        link.href = canvas.toDataURL('image/png');
+        link.click();
+    }).catch(e=> alert('导出失败：'+e.message));
+}
+
+/* ================================================================
+   BOOT
+   ================================================================ */
+window.addEventListener('DOMContentLoaded', init);
+</script>
+<div class="footer-bar" style="text-align:center;padding:18px 24px;color:var(--text2);font-size:.82rem;border-top:1px solid var(--border);margin-top:32px;">
+    <p>制作人：且听风吟 ｜ 制作时间：2026-07-05</p>
+</div>
+
+</body>
+</html>
